@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Будешь моей валентинкой?</title>
+
+  <!-- Библиотека для конфетти -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  
+
+  <style>
+    /* ==================== ПЕРЕМЕННЫЕ CSS ==================== */
+    :root {
+      --bg1: #ffd6e7;        /* Розовый фон 1 */
+      --bg2: #ffeef6;        /* Розовый фон 2 */
+      --card: #ffffffcc;     /* Полупрозрачная карточка */
+      --yes: #ff3b7a;        /* Цвет кнопки Да */
+      --yesHover: #ff1f68;   /* Цвет кнопки Да при наведении */
+    }
+
+    /* ==================== СБРОС И БАЗОВЫЕ СТИЛИ ==================== */
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;             /* Минимальная высота на весь экран */
+      display: grid;
+      place-items: center;            /* Центрирование по вертикали и горизонтали */
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      font-family: system-ui, sans-serif;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    /* ==================== ХОЛСТ ДЛЯ КОНФЕТТИ (ВЕСЬ ЭКРАН) ==================== */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;                      /* Занимает весь экран */
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;          /* Не блокирует клики */
+      z-index: 9999;                 /* Поверх всех элементов */
+    }
+
+    /* ==================== КАРТОЧКА ==================== */
+    .card {
+      width: min(720px, 92vw);       /* Адаптивная ширина */
+      padding: 26px 22px;
+      background: var(--card);
+      backdrop-filter: blur(10px);   /* Размытый фон */
+      border-radius: 22px;
+      text-align: center;
+      box-shadow: 0 18px 60px rgba(0,0,0,.15);
+    }
+
+    /* ==================== ИЛЛЮСТРАЦИЯ ==================== */
+    .art {
+      width: min(260px, 80vw);
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,.12));
+    }
+
+    /* ==================== ЗАГОЛОВОК ==================== */
+    h1 {
+      font-size: clamp(26px, 4vw, 44px); /* Адаптивный размер шрифта */
+      margin: 12px 0 18px;
+    }
+
+    /* ==================== ОБЛАСТЬ КНОПОК ==================== */
+    .button-zone {
+      position: relative;            /* Для позиционирования кнопок внутри */
+      width: min(520px, 92%);
+      height: 150px;
+      margin: 0 auto;
+      touch-action: none;            /* Для мобильных устройств */
+    }
+
+    /* ==================== КНОПКИ ==================== */
+    button {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 16px 24px;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 999px;          /* Сделать круглыми */
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+      user-select: none;             /* Нельзя выделить текст */
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, background .12s ease;
+    }
+
+    /* Кнопка ДА */
+    #yesBtn {
+      left: 18%;                     /* Начальная позиция слева */
+      background: var(--yes);
+      color: #fff;
+    }
+    #yesBtn:hover { 
+      background: var(--yesHover); 
+    }
+
+    /* Кнопка НЕТ */
+    #noBtn {
+      left: 62%;                     /* Начальная позиция слева */
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    /* ==================== ПОДСКАЗКА ==================== */
+    .hint {
+      margin-top: 10px;
+      font-size: 13px;
+      opacity: .7;
+    }
+
+    /* ==================== РЕЗУЛЬТАТ (ПОСЛЕ НАЖАТИЯ "ДА") ==================== */
+    .result {
+      display: none;                 /* Скрыто по умолчанию */
+      margin-top: 18px;
+      animation: pop .35s ease;      /* Анимация появления */
+    }
+
+    .result h2 {
+      font-size: clamp(30px, 4.5vw, 46px);
+      margin: 10px 0;
+    }
+
+    .fireworks {
+      width: min(380px, 90vw);
+      margin: 0 auto;
+      display: block;
+    }
+
+    /* ==================== АНИМАЦИИ ==================== */
+    @keyframes pop {
+      from { 
+        transform: scale(.96); 
+        opacity: 0; 
+      }
+      to { 
+        transform: scale(1); 
+        opacity: 1; 
+      }
+    }
+
+    /* ==================== СТИЛИ ДЛЯ ИНДИКАТОРА МУЗЫКИ ==================== */
+    .music-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 14px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      z-index: 10000;
+    }
+    
+    .music-indicator.visible {
+      display: flex;
+    }
+    
+    .music-icon {
+      width: 20px;
+      height: 20px;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Индикатор воспроизведения музыки -->
+  <div class="music-indicator" id="musicIndicator">
+    <svg class="music-icon" viewBox="0 0 24 24" fill="var(--yes)">
+      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+    </svg>
+    <span>Играет музыка</span>
+  </div>
+
+  <!-- Холст для рисования конфетти -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Основная карточка -->
+  <main class="card">
+    <!-- Иллюстрация с животным и сердцем -->
+<svg class="art" viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bear1" x1="0" x2="1">
+      <stop offset="0" stop-color="#ffb6c1"/>
+      <stop offset="1" stop-color="#ff8fab"/>
+    </linearGradient>
+    <linearGradient id="bear2" x1="0" x2="1">
+      <stop offset="0" stop-color="#a2d2ff"/>
+      <stop offset="1" stop-color="#7fbfff"/>
+    </linearGradient>
+    <linearGradient id="bigHeart" x1="0" x2="1">
+      <stop offset="0" stop-color="#ff4d7d"/>
+      <stop offset="1" stop-color="#ff1f68"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Большое сердце между медведями -->
+  <path d="M160 80 C140 60 110 65 100 90 
+           C90 120 140 150 160 170 
+           C180 150 230 120 220 90 
+           C210 65 180 60 160 80Z" 
+        fill="url(#bigHeart)" 
+        opacity="0.9"/>
+  
+  <!-- Левый медведь (розовый) -->
+  <circle cx="100" cy="140" r="40" fill="url(#bear1)"/>
+  <circle cx="80" cy="120" r="10" fill="#fff"/>
+  <circle cx="120" cy="120" r="10" fill="#fff"/>
+  <circle cx="85" cy="125" r="4" fill="#333"/>
+  <circle cx="125" cy="125" r="4" fill="#333"/>
+  
+  <!-- Правый медведь (голубой) -->
+  <circle cx="220" cy="140" r="40" fill="url(#bear2)"/>
+  <circle cx="200" cy="120" r="10" fill="#fff"/>
+  <circle cx="240" cy="120" r="10" fill="#fff"/>
+  <circle cx="195" cy="125" r="4" fill="#333"/>
+  <circle cx="235" cy="125" r="4" fill="#333"/>
+  
+  <!-- Улыбки -->
+  <path d="M90 150 Q100 160 110 150" stroke="#333" stroke-width="2" fill="none"/>
+  <path d="M210 150 Q220 160 230 150" stroke="#333" stroke-width="2" fill="none"/>
+  
+  <!-- Лапки, держащие сердце -->
+  <circle cx="140" cy="130" r="8" fill="url(#bear1)"/>
+  <circle cx="180" cy="130" r="8" fill="url(#bear2)"/>
+</svg>
+
+    <!-- Вопрос -->
+    <h1>Кирилл, примешь мою валентинку?</h1>
+
+    <!-- Область с кнопками -->
+    <section class="button-zone" id="zone">
+      <button id="yesBtn">Да</button>
+      <button id="noBtn">Нет</button>
+    </section>
+
+    <!-- Подсказка под кнопками -->
+    <div class="hint" id="hint">Кнопка "Нет" кажется стеснительной 😈</div>
+
+    <!-- Скрытый блок результата (появляется после нажатия "Да") -->
+    <section class="result" id="result">
+      <h2>УРА! 🎉</h2>
+      <img
+        class="fireworks"
+        src="https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdXMxeTd4N3B6eGRwMW55Y2dkeHplZDN5c3k4NGF2NGxyN3p4bmh6cSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/4asRlBKdJaPeBahjcL/giphy.gif"
+        alt="Фейерверк"
+      />
+    </section>
+  </main>
+
+  <script>
+    /* ==================== БЛОК 1: ПОЛУЧЕНИЕ ЭЛЕМЕНТОВ ==================== */
+    // Получаем все нужные элементы из DOM
+    const zone = document.getElementById("zone");      // Область кнопок
+    const yesBtn = document.getElementById("yesBtn");  // Кнопка Да
+    const noBtn = document.getElementById("noBtn");    // Кнопка Нет
+    const result = document.getElementById("result");  // Блок с результатом
+    const hint = document.getElementById("hint");      // Подсказка
+    const musicIndicator = document.getElementById("musicIndicator"); // Индикатор музыки
+
+    /* ==================== БЛОК 2: МУЗЫКАЛЬНЫЙ ПЛЕЕР ==================== */
+    let audioStarted = false; // Флаг, чтобы музыка играла только один раз
+    
+    // Ссылка на романтичную музыку (можно заменить на любую другую)
+    const musicUrl = './telo.mp3';
+    
+    // Создаем аудио элемент
+    const audio = new Audio(musicUrl);
+    audio.volume = 0.6; // Громкость 60%
+    audio.loop = true;  // Зацикливание
+    
+    // Функция для запуска музыки
+    function startMusic() {
+      if (audioStarted) return; // Если уже запущена, выходим
+      
+      // Показываем индикатор
+      musicIndicator.classList.add('visible');
+      
+      // Пытаемся воспроизвести
+      audio.play().then(() => {
+        audioStarted = true;
+        console.log('Музыка запущена при наведении на кнопку');
+      }).catch(error => {
+        console.log('Ошибка воспроизведения:', error);
+        musicIndicator.classList.remove('visible');
+      });
+    }
+    
+    // Обработчики наведения на кнопки
+    yesBtn.addEventListener('mouseenter', startMusic);
+    yesBtn.addEventListener('touchstart', startMusic); // Для мобильных
+    
+    noBtn.addEventListener('mouseenter', startMusic);
+    noBtn.addEventListener('touchstart', startMusic); // Для мобильных
+    
+    // Останавливаем музыку при нажатии "Да" и запуске конфетти
+    function stopMusic() {
+      audio.pause();
+      audio.currentTime = 0;
+      musicIndicator.classList.remove('visible');
+    }
+
+    /* ==================== БЛОК 3: КОНФЕТТИ ==================== */
+    // Получаем холст для конфетти
+    const confettiCanvas = document.getElementById("confettiCanvas");
+
+    /**
+     * Функция для изменения размера холста конфетти
+     * Нужно вызывать при изменении размера окна
+     */
+    function resizeConfettiCanvas() {
+      // Учитываем плотность пикселей устройства (для Retina-дисплеев)
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      
+      // Устанавливаем реальные размеры холста
+      confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+      confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+      
+      // Устанавливаем видимые размеры
+      confettiCanvas.style.width = "100vw";
+      confettiCanvas.style.height = "100vh";
+    }
+
+    // Инициализируем холст при загрузке
+    resizeConfettiCanvas();
+    
+    // Обновляем размер при изменении окна
+    window.addEventListener("resize", resizeConfettiCanvas);
+    window.addEventListener("orientationchange", () => setTimeout(resizeConfettiCanvas, 150));
+
+    // Создаем экземпляр конфетти
+    const confettiInstance = confetti.create(confettiCanvas, {
+      resize: false,    // Мы сами управляем размером
+      useWorker: true   // Используем Web Worker для производительности
+    });
+
+    /**
+     * Функция для запуска полностраничного конфетти
+     * Два этапа: случайные выстрелы по всему экрану, затем центральный взрыв
+     */
+    function fullScreenConfetti() {
+      const end = Date.now() + 1600;  // Длительность анимации
+
+      // Первый этап: случайные выстрелы
+      (function frame() {
+        confettiInstance({
+          particleCount: 12,       // Количество частиц
+          spread: 90,             // Разброс
+          startVelocity: 45,      // Начальная скорость
+          ticks: 180,             // Время жизни частиц
+          origin: { x: Math.random(), y: Math.random() * 0.3 }  // Случайная позиция сверху
+        });
+        
+        // Продолжаем, пока не закончится время
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+
+      // Второй этап: большой центральный взрыв (через 300мс)
+      setTimeout(() => {
+        confettiInstance({
+          particleCount: 300,
+          spread: 140,
+          startVelocity: 60,
+          ticks: 220,
+          origin: { x: 0.5, y: 0.55 }  // Центр экрана
+        });
+      }, 300);
+    }
+
+    /* ==================== БЛОК 4: РАСТУЩАЯ КНОПКА "ДА" ==================== */
+    let yesScale = 1;  // Текущий масштаб кнопки "Да"
+
+    /**
+     * Увеличивает кнопку "Да" на 10% (максимум до 220%)
+     */
+    function growYes() {
+      yesScale = Math.min(2.2, yesScale + 0.1);  // Максимальный масштаб 2.2
+      yesBtn.style.transform = `translateY(-50%) scale(${yesScale})`;
+      
+      // Также запускаем музыку при движении мыши к кнопке "Нет"
+      startMusic();
+    }
+
+    /* ==================== БЛОК 5: "УБЕГАЮЩАЯ" КНОПКА "НЕТ" ==================== */
+    /**
+     * Ограничивает число в заданном диапазоне
+     * @param {number} n - Число для ограничения
+     * @param {number} min - Минимальное значение
+     * @param {number} max - Максимальное значение
+     * @returns {number} Ограниченное число
+     */
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    /**
+     * Перемещает кнопку "Нет" в противоположную сторону от курсора
+     * @param {number} px - X координата курсора
+     * @param {number} py - Y координата курсора
+     */
+    function moveNo(px, py) {
+      // Получаем размеры области кнопок и кнопки "Нет"
+      const z = zone.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      // Вычисляем вектор от центра кнопки к курсору
+      let dx = (b.left + b.width / 2) - px;
+      let dy = (b.top + b.height / 2) - py;
+      
+      // Нормализуем вектор (делаем длину = 1)
+      let mag = Math.hypot(dx, dy) || 1;
+      dx /= mag;
+      dy /= mag;
+
+      // Вычисляем новую позицию (убегаем на 150px от курсора)
+      let newLeft = (b.left - z.left) + dx * 150;
+      let newTop  = (b.top - z.top) + dy * 150;
+
+      // Ограничиваем позицию в пределах области кнопок
+      newLeft = clamp(newLeft, 0, z.width - b.width);
+      newTop  = clamp(newTop, 0, z.height - b.height);
+
+      // Применяем новую позицию
+      noBtn.style.left = newLeft + "px";
+      noBtn.style.top = newTop + "px";
+      noBtn.style.transform = "none";  // Сбрасываем трансформацию
+
+      // Увеличиваем кнопку "Да"
+      growYes();
+    }
+
+    /* ==================== БЛОК 6: ОБРАБОТЧИКИ СОБЫТИЙ ==================== */
+    // Следим за движением курсора в области кнопок
+    zone.addEventListener("pointermove", e => {
+      // Получаем размеры кнопки "Нет"
+      const b = noBtn.getBoundingClientRect();
+      
+      // Вычисляем расстояние от центра кнопки до курсора
+      const d = Math.hypot(
+        (b.left + b.width / 2) - e.clientX,
+        (b.top + b.height / 2) - e.clientY
+      );
+      
+      // Если курсор ближе 140px к кнопке "Нет" - двигаем её
+      if (d < 140) moveNo(e.clientX, e.clientY);
+    });
+
+    // Блокируем стандартное поведение при клике на "Нет"
+    noBtn.addEventListener("click", e => e.preventDefault());
+
+    // Обработчик клика на кнопку "Да"
+    yesBtn.addEventListener("click", () => {
+      // Скрываем кнопки и подсказку
+      zone.style.display = "none";
+      hint.style.display = "none";
+      
+      // Показываем результат
+      result.style.display = "block";
+      
+      // Останавливаем музыку
+      stopMusic();
+      
+      // Обновляем размер холста и запускаем конфетти
+      resizeConfettiCanvas();
+      fullScreenConfetti();
+    });
+
+    /* ==================== БЛОК 7: ЗАПУСК МУЗЫКИ ПРИ ПЕРВОМ ВЗАИМОДЕЙСТВИИ ==================== */
+    // Также запускаем музыку при первом движении мыши по странице
+    let pageInteraction = false;
+    document.addEventListener('mousemove', () => {
+      if (!pageInteraction) {
+        pageInteraction = true;
+        // Даем небольшую задержку перед запуском музыки
+        setTimeout(startMusic, 500);
+      }
+    });
+    
+    // И при первом касании на мобильных
+    document.addEventListener('touchstart', () => {
+      if (!pageInteraction) {
+        pageInteraction = true;
+        setTimeout(startMusic, 500);
+      }
+    });
+  </script>
+
+
+
+
+</body>
+</html>
